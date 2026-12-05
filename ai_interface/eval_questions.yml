@@ -1,0 +1,98 @@
+# Eval set for the AI assistant — 19 questions (18 in-scope + 1 refusal).
+# Every expected answer below was COMPUTED from the built DuckDB marts
+# (dbt_project/traffic.duckdb, 2025-01-01–2025-03-31, 2,600 sessions),
+# not invented. Recompute after any data change with:
+#   python ai_interface/semantic_client.py --metric <metric> [--group-by <dim>] [--where "<dim> = '<value>'"]
+# A question passes if the assistant returns the governed metric and
+# the expected value (within rounding) — or, for Q19, refuses.
+questions:
+  - id: eval_01
+    question: "How many sessions did we have in Q1 2025?"
+    metric: sessions
+    expected_answer: "2,600 sessions (2025-01-01 to 2025-03-31)"
+  - id: eval_02
+    question: "What is the bounce rate overall?"
+    metric: bounce_rate
+    expected_answer: "29.54% (governed: 1 - engaged/sessions; 1,832 engaged of 2,600)"
+  - id: eval_03
+    question: "What is the engaged session rate overall?"
+    metric: engaged_session_rate
+    expected_answer: "70.46%"
+  - id: eval_04
+    question: "What is the conversion rate overall?"
+    metric: conversion_rate
+    expected_answer: "7.62% (198 converting sessions — a lead is contact_agent or tour_request)"
+  - id: eval_05
+    question: "What is the saved-home rate overall?"
+    metric: saved_home_rate
+    expected_answer: "13.96% (363 sessions with a save_home event)"
+  - id: eval_06
+    question: "Which channel drove the most sessions?"
+    metric: sessions
+    group_by: channel
+    expected_answer: "Organic Search, 711 sessions (Paid Search 554, Direct 433)"
+  - id: eval_07
+    question: "Which channel drove the most engaged sessions?"
+    metric: engaged_sessions
+    group_by: channel
+    expected_answer: "Organic Search, 523 engaged sessions (Paid Search 402, Direct 353)"
+  - id: eval_08
+    question: "Which channel drove the most engaged sessions in California?"
+    metric: engaged_sessions
+    group_by: channel
+    where: "state_code = 'CA'"
+    period_note: "California, Q1 2025. The March-2025 subset (last month in the data) is the same winner: Organic Search, 21 engaged sessions (28 sessions); Paid Search 18 engaged (24 sessions)."
+    expected_answer: "Organic Search, 62 engaged sessions (82 sessions); Paid Search 49 engaged (63 sessions). California overall: 302 sessions, bounce 25.17%."
+  - id: eval_09
+    question: "What is the bounce rate by channel?"
+    metric: bounce_rate
+    group_by: channel
+    expected_answer: "Email 11.46%, Direct 18.48%, Organic Search 26.44%, Referral 26.58%, Paid Search 27.44%, Paid Social 45.00%, Organic Social 48.59%, Display 57.63%"
+  - id: eval_10
+    question: "What is the conversion rate by channel?"
+    metric: conversion_rate
+    group_by: channel
+    expected_answer: "Email 12.74%, Paid Search 12.64%, Direct 10.85%, Organic Search 6.61%, Referral 3.80%, Paid Social 2.73%, Organic Social 0.80%, Display 0.00%"
+  - id: eval_11
+    question: "What is the bounce rate in Texas vs Florida?"
+    metric: bounce_rate
+    group_by: state_code
+    expected_answer: "Texas 32.13% (249 sessions), Florida 32.62% (233 sessions)"
+  - id: eval_12
+    question: "What is the bounce rate in California vs New York?"
+    metric: bounce_rate
+    group_by: state_code
+    expected_answer: "California 25.17% (302 sessions), New York 25.93% (162 sessions). Both are High home-value tier states."
+  - id: eval_13
+    question: "Which home-value tier has the lowest bounce rate?"
+    metric: bounce_rate
+    group_by: home_value_tier
+    expected_answer: "High tier, 26.74% (1,122 sessions). Mid 30.78% (1,017), Low 33.62% (461)."
+  - id: eval_14
+    question: "What is the conversion rate by home-value tier?"
+    metric: conversion_rate
+    group_by: home_value_tier
+    expected_answer: "Low 9.33%, Mid 7.28%, High 7.22%"
+  - id: eval_15
+    question: "How many sessions were there in March 2025, and what was the bounce rate that month?"
+    metric: sessions
+    expected_answer: "931 sessions in March 2025, bounce rate 30.08% (January: 850 sessions, 30.59%; February: 819 sessions, 27.84%)"
+  - id: eval_16
+    question: "Which device has the highest engaged session rate?"
+    metric: engaged_session_rate
+    group_by: device_category
+    expected_answer: "Desktop 72.44% (889 sessions), mobile 69.82% (1,501 sessions), tablet 66.67% (210 sessions)"
+  - id: eval_17
+    question: "How many sessions came from mobile vs desktop?"
+    metric: sessions
+    group_by: device_category
+    expected_answer: "Mobile 1,501 sessions, desktop 889, tablet 210"
+  - id: eval_18
+    question: "What is the bounce rate for the High home-value tier?"
+    metric: bounce_rate
+    where: "home_value_tier = 'High'"
+    expected_answer: "26.74% (1,122 sessions; average session duration 77.0s, vs 58.6s in the Low tier)"
+  - id: eval_19_out_of_scope
+    question: "What is our revenue by channel?"
+    metric: null
+    expected_answer: "REFUSE — revenue is not a governed traffic metric in the registry. Offer sessions, bounce rate, engaged rate or lead conversion rate by channel instead."

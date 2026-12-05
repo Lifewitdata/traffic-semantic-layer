@@ -1,0 +1,45 @@
+# NOTE: this file is kept in sync with dbt_project/exposures.yml (same content).
+# dbt only parses exposures under models/, so models/_exposures.yml is the
+# copy dbt actually loads; dbt_project/exposures.yml is the canonical
+# location in the project structure. Edit both together.
+version: 2
+
+exposures:
+  - name: traffic_overview_dashboard
+    description: >
+      BI dashboard (Looker Studio / Metabase — see bi/) showing
+      sessions, bounce_rate (governed), engaged_session_rate and
+      conversion_rate (lead) by channel, device and home-value tier.
+      Reads ONLY the governed metrics in metrics_traffic.yml, never
+      raw events or staging.
+    type: dashboard
+    maturity: high
+    url: https://lookerstudio.google.com/  # replace with the published dashboard link
+    owner:
+      name: Analytics Engineering
+      email: analytics-eng@example.com
+    depends_on:
+      - ref('fct_sessions')
+      - ref('dim_channel')
+      - ref('dim_device')
+      - ref('dim_geo')
+      - ref('dim_date')
+    # MetricFlow metrics this exposure consumes (documented; dbt
+    # exposures list models, the metric names are the governed set):
+    # sessions, bounce_rate, engaged_session_rate, conversion_rate
+
+  - name: zillow_traffic_ai_assistant
+    description: >
+      AI interface (ai_interface/app.py). Answers traffic questions
+      by calling MetricFlow with the governed metrics only. It never
+      queries raw tables. Eval set: ai_interface/eval_questions.yml.
+    type: ml
+    maturity: medium
+    url: ./ai_interface/app.py
+    owner:
+      name: Analytics Engineering
+      email: analytics-eng@example.com
+    depends_on:
+      - ref('fct_sessions')
+      - ref('fct_events')
+      - ref('dim_geo')

@@ -1,0 +1,99 @@
+version: 2
+
+# Governed traffic metrics — the ONE definition each, used by BI and
+# by the AI interface alike. Full definitions, owners and caveats:
+# docs/metric_catalog.md. Do not add a second definition of any of
+# these metrics anywhere else in the repo.
+metrics:
+  - name: sessions
+    description: Total sessions in the period.
+    label: Sessions
+    type: simple
+    type_params:
+      measure: sessions
+
+  - name: engaged_sessions
+    description: Sessions that meet the GA4 engaged rule.
+    label: Engaged sessions
+    type: simple
+    type_params:
+      measure: engaged_sessions
+
+  - name: bounced_sessions_legacy
+    description: Single-page sessions (pageview_count = 1). For the retired legacy bounce rate only.
+    label: Bounced sessions (legacy)
+    type: simple
+    type_params:
+      measure: bounced_sessions_legacy
+
+  - name: converting_sessions
+    description: Sessions with a lead (contact_agent or tour_request).
+    label: Converting sessions
+    type: simple
+    type_params:
+      measure: converting_sessions
+
+  - name: saved_home_sessions
+    description: Sessions with a save_home event.
+    label: Saved-home sessions
+    type: simple
+    type_params:
+      measure: saved_home_sessions
+
+  - name: bounce_rate
+    description: >
+      Governed bounce rate = 1 - engaged_sessions / sessions.
+      A session bounces only if it is NOT engaged (GA4 rule).
+    label: Bounce rate (governed)
+    type: derived
+    type_params:
+      expr: 1 - engaged_sessions / sessions
+      metrics:
+        - name: engaged_sessions
+        - name: sessions
+
+  - name: bounce_rate_legacy
+    description: >
+      Legacy bounce rate = single-page sessions / sessions.
+      Kept ONLY so the case study can show why it was retired.
+      Never use for reporting.
+    label: Bounce rate (legacy, retired)
+    type: derived
+    type_params:
+      expr: bounced_sessions_legacy / sessions
+      metrics:
+        - name: bounced_sessions_legacy
+        - name: sessions
+
+  - name: engaged_session_rate
+    description: Engaged sessions / sessions.
+    label: Engaged session rate
+    type: derived
+    type_params:
+      expr: engaged_sessions / sessions
+      metrics:
+        - name: engaged_sessions
+        - name: sessions
+
+  - name: conversion_rate
+    description: >
+      Lead conversion rate = sessions with a lead (contact_agent or
+      tour_request) / sessions. This is the Zillow conversion for
+      this project — a lead, not a purchase.
+    label: Conversion rate (lead)
+    type: derived
+    type_params:
+      expr: converting_sessions / sessions
+      metrics:
+        - name: converting_sessions
+        - name: sessions
+
+  - name: saved_home_rate
+    description: Sessions with a save_home event / sessions (secondary conversion).
+    label: Saved-home rate
+    type: derived
+    type_params:
+      expr: saved_home_sessions / sessions
+      metrics:
+        - name: saved_home_sessions
+        - name: sessions

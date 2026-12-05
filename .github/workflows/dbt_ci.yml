@@ -1,0 +1,64 @@
+# CI: run dbt build on the models changed by a PR (Slim CI).
+# Requires a prior manifest for state comparison — see the note below.
+# If no manifest is available (first run), the job falls back to a
+# full `dbt build`.
+name: dbt CI
+
+on:
+  pull_request:
+    paths:
+      - 'dbt_project/**'
+
+jobs:
+  dbt-ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt_project
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dbt
+        run: pip install -r ../requirements.txt
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      # Slim CI needs the manifest from the target branch. The step
+      # below downloads it from the last successful main run; if it
+      # is missing, `dbt build --select state:modified+` is skipped
+      # and a full build runs instead (see next step).
+      - name: Download prior manifest (for state:modified+)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: manifest
+          path: target/
+
+      - name: dbt build (changed models + downstream, if manifest exists)
+        run: |
+          if [ -f target/manifest.json ]; then
+            dbt build --profiles-dir . --select state:modified+ --state target/
+          else
+            echo "No prior manifest — running a full dbt build."
+            dbt build --profiles-dir .
+          fi
+        env:
+          # profiles.yml is NOT committed; CI uses a DuckDB profile
+          # written from a secret in the real deployment. For this
+          # repo the DuckDB profile in profiles.yml.example is the
+          # template — do not paste credentials into the workflow.
+          DBT_PROFILES_DIR: .
+
+      - name: Upload manifest for the next PR
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: target/manifest.json

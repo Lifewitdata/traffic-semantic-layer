@@ -1,0 +1,110 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per day, 2025-01-01..2025-03-31.
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+      - name: date_day
+        tests: [not_null]
+
+  - name: dim_channel
+    description: One row per channel (channel defined once in macros/channel_grouping.sql).
+    columns:
+      - name: channel_key
+        tests: [unique, not_null]
+
+  - name: dim_device
+    description: One row per device category.
+    columns:
+      - name: device_key
+        tests: [unique, not_null]
+
+  - name: dim_geo
+    description: >
+      One row per state (50 + DC), joined to real ZHVI. home_value_tier
+      is Low / Mid / High from the March-2025 ZHVI tertiles
+      ($294,609 / $417,026) — see the model header and metric_catalog.md.
+    columns:
+      - name: state_key
+        tests: [unique, not_null]
+      - name: state_code
+        tests: [not_null]
+      - name: home_value_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Low', 'Mid', 'High']
+      - name: zhvi_latest
+        tests: [not_null]
+
+  - name: fct_sessions
+    description: >
+      One row per session. The governed fact table. is_engaged follows
+      the GA4 rule in int_ga4__session_engagement; has_conversion =
+      contact_agent OR tour_request (lead); is_bounced_governed =
+      1 - is_engaged.
+    columns:
+      - name: session_id
+        tests: [unique, not_null]
+      - name: session_date
+        tests: [not_null]
+      - name: channel
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_channel')
+              field: channel_key
+      - name: device_category
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_device')
+              field: device_key
+      - name: state_code
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_geo')
+              field: state_key
+      - name: home_value_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Low', 'Mid', 'High', 'Unknown']
+      - name: is_engaged
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              # BigQuery is strict: INT64 column IN ('0','1') fails.
+              # quote: false keeps 0/1 as numbers, not strings. DuckDB accepts this too.
+              quote: false
+      - name: has_conversion
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: session_duration_seconds
+        tests: [not_null]
+
+  - name: fct_events
+    description: One row per event.
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: session_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fct_sessions')
+              field: session_id
+      - name: event_name
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['page_view', 'view_search_results', 'view_listing_detail', 'save_home', 'contact_agent', 'tour_request', 'scroll']
+      - name: event_date
+        tests: [not_null]

@@ -1,0 +1,85 @@
+version: 2
+
+models:
+  - name: stg_ga4__events
+    description: >
+      One row per GA4 event, cleaned. Casts types, lower-cases
+      source/medium, derives channel ONCE via the channel_grouping
+      macro, builds session_id = user_pseudo_id || '_' || ga_session_id,
+      and dedupes on (user_pseudo_id, ga_session_id, event_timestamp,
+      event_name, page_type). In the real GA4 export this model would
+      also unnest event_params to get ga_session_id and page_location;
+      the synthetic seed is already flattened to that same shape, so
+      the unnest step is documented here rather than faked.
+      Synthetic-data note: the seed is a stand-in for a Zillow
+      home-search journey (see README.md event-mapping table). It is
+      NOT real Zillow traffic and NOT a real GA4 export.
+    columns:
+      - name: event_id
+        description: Surrogate key for the event (row_number over the deduped set).
+        tests:
+          - unique
+          - not_null
+      - name: session_id
+        description: user_pseudo_id || '_' || ga_session_id. Join key to sessions.
+        tests:
+          - not_null
+      - name: user_pseudo_id
+        tests:
+          - not_null
+      - name: ga_session_id
+        tests:
+          - not_null
+      - name: event_date
+        description: Date of the event (event timestamp, America/Los_Angeles day is not assumed; UTC date in the seed).
+        tests:
+          - not_null
+      - name: event_timestamp
+        tests:
+          - not_null
+      - name: event_name
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['page_view', 'view_search_results', 'view_listing_detail', 'save_home', 'contact_agent', 'tour_request', 'scroll']
+      - name: channel
+        description: From macros/channel_grouping.sql — the only place channel logic lives.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Organic Search', 'Paid Search', 'Direct', 'Organic Social', 'Paid Social', 'Email', 'Referral', 'Display', 'Other']
+      - name: device_category
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['mobile', 'desktop', 'tablet']
+      - name: geo_state_code
+        description: USPS state code. Join key to dim_geo / ZHVI.
+        tests:
+          - not_null
+
+  - name: stg_zillow__zhvi
+    description: >
+      One row per state per month from the real Zillow Research ZHVI
+      file (see sources.yml). Casts zhvi_value to numeric, keeps the
+      2023-04..2025-03 window written by scripts/load_zillow_seed.py.
+      Grain: monthly, state. This is REAL public Zillow data — the
+      only real-data input in the project.
+    columns:
+      - name: state_code
+        tests:
+          - not_null
+      - name: state_name
+        tests:
+          - not_null
+      - name: zhvi_month
+        description: Month-end date.
+        tests:
+          - not_null
+      - name: zhvi_value
+        description: ZHVI in USD.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 100000
+              max_value: 1000000

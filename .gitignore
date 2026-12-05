@@ -1,0 +1,20 @@
+# Credentials / local state — never commit
+dbt_project/profiles.yml
+*.duckdb
+*.duckdb.wal
+# dbt build artefacts
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+dbt_project/*.duckdb
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# Notebooks
+.ipynb_checkpoints/
+# OS
+.DS_Store
+# dbt 1.9 user file
+dbt_project/.user.yml

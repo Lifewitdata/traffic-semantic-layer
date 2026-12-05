@@ -1,0 +1,73 @@
+{
+  "generated_from": "dbt_project/models/semantic/metrics_traffic.yml",
+  "note": "Generated file \u2014 do not hand-edit. Re-run scripts/generate_metric_registry.py after any metric change.",
+  "allowed_dimensions": [
+    "channel",
+    "device_category",
+    "state_code",
+    "home_value_tier",
+    "session_date"
+  ],
+  "metrics": [
+    {
+      "name": "sessions",
+      "label": "Sessions",
+      "description": "Total sessions in the period.",
+      "type": "simple"
+    },
+    {
+      "name": "engaged_sessions",
+      "label": "Engaged sessions",
+      "description": "Sessions that meet the GA4 engaged rule.",
+      "type": "simple"
+    },
+    {
+      "name": "bounced_sessions_legacy",
+      "label": "Bounced sessions (legacy)",
+      "description": "Single-page sessions (pageview_count = 1). For the retired legacy bounce rate only.",
+      "type": "simple"
+    },
+    {
+      "name": "converting_sessions",
+      "label": "Converting sessions",
+      "description": "Sessions with a lead (contact_agent or tour_request).",
+      "type": "simple"
+    },
+    {
+      "name": "saved_home_sessions",
+      "label": "Saved-home sessions",
+      "description": "Sessions with a save_home event.",
+      "type": "simple"
+    },
+    {
+      "name": "bounce_rate",
+      "label": "Bounce rate (governed)",
+      "description": "Governed bounce rate = 1 - engaged_sessions / sessions. A session bounces only if it is NOT engaged (GA4 rule).\n",
+      "type": "derived"
+    },
+    {
+      "name": "bounce_rate_legacy",
+      "label": "Bounce rate (legacy, retired)",
+      "description": "Legacy bounce rate = single-page sessions / sessions. Kept ONLY so the case study can show why it was retired. Never use for reporting.\n",
+      "type": "derived"
+    },
+    {
+      "name": "engaged_session_rate",
+      "label": "Engaged session rate",
+      "description": "Engaged sessions / sessions.",
+      "type": "derived"
+    },
+    {
+      "name": "conversion_rate",
+      "label": "Conversion rate (lead)",
+      "description": "Lead conversion rate = sessions with a lead (contact_agent or tour_request) / sessions. This is the Zillow conversion for this project \u2014 a lead, not a purchase.\n",
+      "type": "derived"
+    },
+    {
+      "name": "saved_home_rate",
+      "label": "Saved-home rate",
+      "description": "Sessions with a save_home event / sessions (secondary conversion).",
+      "type": "derived"
+    }
+  ]
+}

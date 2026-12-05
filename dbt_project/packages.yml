@@ -1,0 +1,11 @@
+packages:
+  # Pinned to versions compatible with dbt-core 1.9 / dbt-duckdb 1.9.6.
+  # Install with: dbt deps
+  # (Core models do not depend on these packages, so a local build still
+  # runs if deps cannot be fetched; the packages are used for the
+  # dbt_expectations row-count / range checks in _marts__models.yml
+  # and for dbt_utils date helpers in dim_date.)
+  - package: dbt-labs/dbt_utils
+    version: 1.3.0
+  - package: calogica/dbt_expectations
+    version: 0.10.4

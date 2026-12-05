@@ -1,0 +1,63 @@
+# Nightly: full seed + build + test, with a failure alert.
+# Runs on main at 02:00 UTC. On failure the workflow fails loudly;
+# alerting (Slack/email) is wired in the `notify` job via a webhook
+# secret — replace the placeholder with your own webhook URL secret.
+# The alert itself is the SLA mechanism: a failed nightly means the
+# governed metrics are stale and the dashboard should be treated
+# as out of date until the next green run.
+name: dbt nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  dbt-nightly:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt_project
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dbt
+        run: pip install -r ../requirements.txt
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Refresh ZHVI seed (real public data)
+        run: python ../scripts/load_zillow_seed.py
+
+      - name: dbt seed + build + test
+        run: |
+          dbt seed --profiles-dir .
+          dbt build --profiles-dir .
+        env:
+          DBT_PROFILES_DIR: .
+
+      - name: Upload dbt artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-target
+          path: target/
+
+  notify-on-failure:
+    needs: dbt-nightly
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Alert (Slack webhook — set SLACK_WEBHOOK_URL secret)
+        run: |
+          echo "Nightly dbt build failed. Alert the Analytics Engineering on-call."
+          echo "To wire this up, add a SLACK_WEBHOOK_URL secret and POST to it here."
+          # curl -X POST -H 'Content-type: application/json' \
+          #   --data '{"text":"Nightly dbt build FAILED — governed traffic metrics may be stale."}' \
+          #   "${{ secrets.SLACK_WEBHOOK_URL }}"

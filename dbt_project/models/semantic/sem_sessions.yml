@@ -1,0 +1,73 @@
+version: 2
+
+semantic_models:
+  - name: sessions
+    description: >
+      One row per Zillow home-search session (fct_sessions). The
+      primary entity is the session; every traffic metric in
+      metrics_traffic.yml is built from the measures here.
+    model: ref('fct_sessions')
+    defaults:
+      agg_time_dimension: session_date
+    entities:
+      - name: session
+        type: primary
+        expr: session_id
+      - name: user
+        type: foreign
+        expr: user_pseudo_id
+    dimensions:
+      - name: session_date
+        description: Date of the first event in the session.
+        type: time
+        expr: session_date
+        type_params:
+          time_granularity: day
+      - name: channel
+        description: Channel from macros/channel_grouping.sql.
+        type: categorical
+        expr: channel
+      - name: device_category
+        type: categorical
+        expr: device_category
+      - name: state_code
+        type: categorical
+        expr: state_code
+      - name: home_value_tier
+        description: Low / Mid / High from March-2025 ZHVI tertiles.
+        type: categorical
+        expr: home_value_tier
+      - name: session_duration_seconds
+        type: categorical
+        expr: session_duration_seconds
+    measures:
+      - name: sessions
+        description: Count of distinct sessions.
+        agg: count_distinct
+        expr: session_id
+      - name: engaged_sessions
+        description: Sessions where is_engaged = 1 (GA4 rule).
+        agg: sum
+        expr: is_engaged
+      - name: bounced_sessions_governed
+        description: Sessions where is_engaged = 0.
+        agg: sum
+        expr: is_bounced_governed
+      - name: bounced_sessions_legacy
+        description: Single-page sessions (pageview_count = 1).
+        agg: sum
+        expr: is_bounced_legacy
+      - name: converting_sessions
+        description: Sessions with a lead (contact_agent or tour_request).
+        agg: sum
+        expr: has_conversion
+      - name: saved_home_sessions
+        description: Sessions with a save_home event.
+        agg: sum
+        expr: has_saved_home
+      - name: total_session_duration_seconds
+        agg: sum
+        expr: session_duration_seconds
+      - name: total_pageviews
+        agg: sum
+        expr: pageview_count

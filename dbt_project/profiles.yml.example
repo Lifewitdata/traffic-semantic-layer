@@ -1,0 +1,31 @@
+# Copy to profiles.yml and fill in your own values.
+# NEVER commit profiles.yml (it is in .gitignore). No credentials are
+# committed in this repo.
+#
+# Local dev (verified in this repo): DuckDB, no cloud account needed.
+#   cp profiles.yml.example profiles.yml   # then keep only the duckdb target
+#   dbt seed && dbt build && dbt test
+#
+# Production (NOT run live in this repo — documented, not claimed):
+#   BigQuery, GA4 export in the ga4_export dataset, ZHVI seed loaded
+#   to the raw dataset. Fill in project / dataset / keyfile for your
+#   own GCP project.
+
+traffic_semantic_layer:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: traffic.duckdb
+      schema: main
+      threads: 4
+    prod:
+      type: bigquery
+      method: service-account
+      project: your-gcp-project
+      dataset: traffic_marts
+      location: US
+      threads: 8
+      keyfile: /path/to/your-service-account.json
+      # GA4 source dataset (events_*) and raw seed dataset are set in
+      # models/staging/ga4/_ga4__sources.yml

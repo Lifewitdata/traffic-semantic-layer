@@ -1,0 +1,62 @@
+version: 2
+
+sources:
+  - name: ga4
+    description: >
+      Production source: the GA4 BigQuery export (events_YYYYMMDD tables
+      in the ga4_export dataset). One row per event, nested event_params
+      in the real export. Locally this source is stood in for by the
+      synthetic seed ga4_events_raw.csv (see README.md "Data" and the
+      event-mapping table) — the staging model refs the seed so the
+      project runs on DuckDB with no GCP account. In a BigQuery
+      deployment, stg_ga4__events would read source('ga4', 'events')
+      and unnest event_params (the unnest logic is described in the
+      staging model header).
+    database: your-gcp-project
+    schema: ga4_export
+    loader: GA4 BigQuery export (daily)
+    freshness:
+      warn_after: { count: 26, period: hour }
+      error_after: { count: 48, period: hour }
+    tables:
+      - name: events
+        loaded_at_field: event_timestamp
+        description: GA4 events export, partitioned by event_date.
+        columns:
+          - name: event_date
+            description: YYYYMMDD partition date.
+          - name: event_timestamp
+            description: Event time in microseconds since epoch (UTC).
+          - name: event_name
+            description: e.g. page_view, view_search_results, contact_agent.
+          - name: user_pseudo_id
+            description: Anonymous GA4 user id.
+          - name: ga_session_id
+            description: Session id within the user (event_params).
+          - name: geo_state
+            description: US state from GA4 geo (state code in the seed).
+
+  - name: zillow
+    description: >
+      Zillow Research public ZHVI (Zillow Home Value Index), state
+      level, all homes (SFR + condo), middle tier, smoothed and
+      seasonally adjusted, monthly. Public file, no key required:
+      https://files.zillowstatic.com/research/public_csvs/zhvi/State_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv
+      Loaded via scripts/load_zillow_seed.py into the long-format seed
+      zillow_zhvi_state.csv (2023-04 to 2025-03 in this repo).
+    database: raw
+    schema: raw
+    freshness:
+      warn_after: { count: 40, period: day }
+      error_after: { count: 70, period: day }
+    tables:
+      - name: zhvi_state
+        loaded_at_field: zhvi_month
+        description: "One row per state per month-end. Grain: monthly, state."
+        columns:
+          - name: state_code
+            description: USPS state code (CA, TX, ...), 50 states + DC.
+          - name: zhvi_month
+            description: Month-end date of the ZHVI value.
+          - name: zhvi_value
+            description: ZHVI in USD for that state and month.

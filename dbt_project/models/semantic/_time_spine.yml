@@ -1,0 +1,15 @@
+version: 2
+
+# Time spine for MetricFlow (dbt 1.9+ style): register the time_spine
+# model here with a `time_spine:` key. A semantic_models entry alone
+# is NOT enough in dbt 1.9 — dbt looks for this `time_spine:`
+# configuration on the model itself.
+models:
+  - name: time_spine
+    description: Daily time spine for MetricFlow, 2025-01-01..2025-03-31.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: Calendar date (daily grain).
+        granularity: day

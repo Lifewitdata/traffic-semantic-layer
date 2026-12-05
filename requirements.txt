@@ -1,0 +1,12 @@
+# Pinned to dbt 1.9 so dbt-core and dbt-duckdb match.
+# (dbt-core 1.12 is the newest release, but dbt-duckdb 1.9.6 requires
+# dbt-core 1.9.x; do not "upgrade" one without the other.)
+dbt-core==1.9.6
+dbt-duckdb==1.9.6
+duckdb==2.0.1
+pandas>=2.0
+pyyaml>=6.0
+# Notebook / eval tooling (comparison.ipynb, ai_interface eval)
+jupyter>=1.0
+nbconvert>=7.0
+streamlit>=1.40

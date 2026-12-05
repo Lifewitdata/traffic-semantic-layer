@@ -1,0 +1,44 @@
+name: 'traffic_semantic_layer'
+version: '1.0.0'
+config-version: 2
+
+# Zillow traffic semantic layer: GA4-like traffic + Zillow ZHVI.
+# Layers: seeds -> staging -> intermediate -> marts -> semantic (MetricFlow).
+# Local run: dbt-duckdb (see profiles.yml). Prod profile: BigQuery
+# (see profiles.yml.example). No credentials are committed anywhere.
+
+profile: 'traffic_semantic_layer'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+seeds:
+  traffic_semantic_layer:
+    +quote_columns: false
+    # Seeds land in the target schema so staging can ref() them locally.
+    # In BigQuery prod they are loaded to the raw dataset instead.
+
+models:
+  traffic_semantic_layer:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+    semantic:
+      +materialized: table
+      +schema: semantic
